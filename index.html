@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feed the Deep - أطعم الأعماق</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4682B4">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(to bottom, #87CEEB, #4682B4);
+            overflow: hidden;
+            touch-action: none;
+        }
+        
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        #gameCanvas {
+            display: block;
+            background: linear-gradient(to bottom, #87CEEB 0%, #4682B4 50%, #191970 100%);
+            cursor: crosshair;
+        }
+        
+        #ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+        }
+        
+        .ui-panel {
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 10px;
+            padding: 10px;
+            color: white;
+            font-weight: bold;
+            pointer-events: auto;
+        }
+        
+        .health-bar, .hunger-bar {
+            width: 150px;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 5px 0;
+        }
+        
+        .health-fill {
+            height: 100%;
+            background: linear-gradient(to right, #ff4444, #ff6666);
+            transition: width 0.3s ease;
+        }
+        
+        .hunger-fill {
+            height: 100%;
+            background: linear-gradient(to right, #ff8800, #ffaa00);
+            transition: width 0.3s ease;
+        }
+        
+        .tools {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .tool-btn {
+            width: 50px;
+            height: 50px;
+            border: 3px solid #fff;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        
+        .tool-btn:hover {
+            background: rgba(255, 255, 255, 0.4);
+            transform: scale(1.1);
+        }
+        
+        .tool-btn.active {
+            background: rgba(255, 255, 0, 0.6);
+            border-color: #ffff00;
+        }
+        
+        .score-panel {
+            text-align: center;
+        }
+        
+        .coins {
+            font-size: 24px;
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+        
+        .level {
+            font-size: 18px;
+            color: #87CEEB;
+        }
+        
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #1e3c72, #2a5298);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            color: white;
+            text-align: center;
+        }
+        
+        .game-title {
+            font-size: 48px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        
+        .game-subtitle {
+            font-size: 24px;
+            margin-bottom: 40px;
+            opacity: 0.8;
+        }
+        
+        .start-btn {
+            padding: 15px 30px;
+            font-size: 24px;
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            border: none;
+            border-radius: 25px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+        
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+        }
+        
+        @media (max-width: 768px) {
+            .game-title {
+                font-size: 36px;
+            }
+            
+            .game-subtitle {
+                font-size: 18px;
+            }
+            
+            .ui-panel {
+                padding: 8px;
+                font-size: 14px;
+            }
+            
+            .health-bar, .hunger-bar {
+                width: 120px;
+                height: 16px;
+            }
+            
+            .tool-btn {
+                width: 40px;
+                height: 40px;
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="ui">
+            <div class="ui-panel">
+                <div>الصحة: <span id="healthText">100</span></div>
+                <div class="health-bar">
+                    <div class="health-fill" id="healthFill" style="width: 100%"></div>
+                </div>
+                
+                <div>الجوع: <span id="hungerText">100</span></div>
+                <div class="hunger-bar">
+                    <div class="hunger-fill" id="hungerFill" style="width: 100%"></div>
+                </div>
+                
+                <div class="tools">
+                    <div class="tool-btn active" id="netTool" title="شبكة الصيد">🕸️</div>
+                    <div class="tool-btn" id="rodTool" title="سنارة الصيد">🎣</div>
+                    <div class="tool-btn" id="arrowTool" title="سهم">🏹</div>
+                    <div class="tool-btn" id="cannonTool" title="مدفع">💣</div>
+                </div>
+            </div>
+            
+            <div class="ui-panel score-panel">
+                <div class="coins">💰 <span id="coinsText">0</span></div>
+                <div class="level">المرحلة: <span id="levelText">1</span></div>
+                <div style="margin-top: 10px; font-size: 14px;">
+                    الطقس: <span id="weatherText">صافي</span>
+                </div>
+            </div>
+        </div>
+        
+        <div id="startScreen">
+            <div class="game-title">🌊 Feed the Deep 🌊</div>
+            <div class="game-subtitle">أطعم الأعماق - مغامرة بحرية مثيرة</div>
+            <button class="start-btn" onclick="startGame()">ابدأ اللعبة</button>
+        </div>
+    </div>
+    
+    <script src="game.js"></script>
+    <script>
+        // Register service worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('./service-worker.js')
+                    .then(function(registration) {
+                        console.log('ServiceWorker registration successful');
+                    }, function(err) {
+                        console.log('ServiceWorker registration failed: ', err);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>
+
